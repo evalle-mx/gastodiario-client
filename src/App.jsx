@@ -2,45 +2,38 @@ import { useEffect, useMemo, useState } from 'react'
 import './App.css'
 
 const API_BASE = (import.meta.env.VITE_API_URL || 'http://localhost:3000').replace(/\/$/, '')
-const collectionCandidates = ['/record', '/record', '/api/record']
+// const collectionCandidates = ['/records', '/record', '/api/record'] //* Para varias rutas posibles (1)
+const path = '/record' // Example path, replace with actual path logic
 const emptyForm = {
-  concepto: '',
-  ingreso: 0,
-  efectivo: 0,
-  credito: 0,
-  debito: 0,
-  moneda: 'CAD',
-  banco: '',
-  fecha: new Date().toISOString().slice(0, 10),
-  fechaEstadoCuenta: new Date().toISOString().slice(0, 10),
-  etiquetas: '',
-  notas: '',
-  detalle: '',
-  extranjero: false,
-  amt: { descripcion: '', cantidad: 0, divisa: 'MXN' },
+  concepto: '',  ingreso: 0,  efectivo: 0,  credito: 0,  debito: 0,  moneda: 'CAD',  banco: '',
+  fecha: new Date().toISOString().slice(0, 10), fechaEstadoCuenta: new Date().toISOString().slice(0, 10),
+  etiquetas: '', notas: '',  detalle: '',
+  extranjero: false,  amt: { descripcion: '', cantidad: 0, divisa: 'MXN' },
 }
 
 function Icon({ name, size = 20 }) {
   const paths = {
-    grid: <><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></>,
-    card: <><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/></>,
-    chart: <><path d="M3 3v18h18"/><path d="m7 16 4-5 4 3 5-7"/></>,
-    plus: <><path d="M12 5v14M5 12h14"/></>,
-    search: <><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></>,
-    filter: <><path d="M4 6h16M7 12h10M10 18h4"/></>,
-    up: <><path d="m18 15-6-6-6 6"/></>,
-    down: <><path d="m6 9 6 6 6-6"/></>,
-    arrow: <><path d="M5 12h14M13 6l6 6-6 6"/></>,
-    close: <><path d="m6 6 12 12M18 6 6 18"/></>,
-    edit: <><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></>,
-    trash: <><path d="M3 6h18M8 6V3h8v3M19 6l-1 15H6L5 6M10 10v7M14 10v7"/></>,
+    icoGrid: <><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></>,
+    icoCard: <><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/></>,
+    icoChart: <><path d="M3 3v18h18"/><path d="m7 16 4-5 4 3 5-7"/></>,
+    icoPlus: <><path d="M12 5v14M5 12h14"/></>,
+    // search: <><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></>,
+    icoBusqueda: <><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></>,
+    icoFilter: <><path d="M4 6h16M7 12h10M10 18h4"/></>,
+    icoUp: <><path d="m18 15-6-6-6 6"/></>,
+    icoDown: <><path d="m6 9 6 6 6-6"/></>,
+    icoArrow: <><path d="M5 12h14M13 6l6 6-6 6"/></>,
+    icoClose: <><path d="m6 6 12 12M18 6 6 18"/></>,
+    icoEdit: <><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></>,
+    icoTrash: <><path d="M3 6h18M8 6V3h8v3M19 6l-1 15H6L5 6M10 10v7M14 10v7"/></>,
   }
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>
 }
-
+/* Funciones auxiliares de FORMATO (obtener el ID de un registro, valores números, monetarios y fechas. */
 const getId = (record) => record._id || record.id
 const number = (value) => Number(value) || 0
 const currency = (value, code = 'CAD') => new Intl.NumberFormat('en-CA', { style: 'currency', currency: code || 'CAD' }).format(number(value))
+// Funcion para convertir fecha a un formato corto legible, manejando tanto fechas de 10 caracteres (YYYY-MM-DD) como fechas completas (YYYY-MM-DDTHH:MM:SS).
 const shortDate = (value) => value ? new Date(value.length === 10 ? `${value}T12:00:00` : value).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—'
 
 async function readApiResponse(response) {
@@ -53,22 +46,30 @@ async function readApiResponse(response) {
   return data ? [data] : []
 }
 
+/**
+ * Funcion principal de la aplicación que maneja la visualización y gestión de transacciones financieras.
+ * Utiliza React hooks para manejar el estado de los registros, la carga, los errores, la búsqueda y el filtrado.
+ * También incluye la lógica para abrir modales de creación y edición de transacciones, así como para enviar y 
+ * eliminar transacciones.
+ * @returns 
+ */
 function App() {
   const [records, setRecords] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [search, setSearch] = useState('')
-  const [type, setType] = useState('All')
+  const [type, setType] = useState('Todos')
   const [collectionPath, setCollectionPath] = useState('/record')
   const [modal, setModal] = useState(null)
   const [form, setForm] = useState(emptyForm)
   const [saving, setSaving] = useState(false)
 
+  /* Carga inicial. Intenta obtener los datos de la ruta especificada y maneja errores en caso de fallas. */
   const loadRecords = async () => {
     setLoading(true)
     setError('')
     let lastError
-    for (const path of collectionCandidates) {
+    // for (const path of collectionCandidates) { //* Para varias rutas posibles (2)
       try {
         const response = await fetch(`${API_BASE}${path}`)
         if (!response.ok) throw new Error(`HTTP ${response.status}`)
@@ -78,10 +79,11 @@ function App() {
         setLoading(false)
         return
       } catch (err) {
+        console.error(`Failed to fetch from ${path}:`, err)
         lastError = err
       }
-    }
-    setError(`Could not reach the API. Last error: ${lastError?.message || 'Unknown error'}`)
+    // }
+    setError(`No se pudo acceder a la API: Last error: ${lastError?.message || 'Unknown error'}`)
     setRecords([])
     setLoading(false)
   }
@@ -97,10 +99,11 @@ function App() {
 
   const expenses = totals.efectivo + totals.credito + totals.debito
   const balance = totals.ingreso - expenses
+
   const filtered = useMemo(() => records.filter((record) => {
     const matchesSearch = `${record.concepto || ''} ${record.detalle || ''} ${record.banco || ''} ${(record.etiquetas || []).join(' ')}`.toLowerCase().includes(search.toLowerCase())
-    const recordType = number(record.ingreso) > 0 ? 'Income' : 'Expense'
-    return matchesSearch && (type === 'All' || recordType === type)
+    const recordType = number(record.ingreso) > 0 ? 'Ingresos' : 'Gastos'
+    return matchesSearch && (type === 'Todos' || recordType === type)
   }), [records, search, type])
 
   const openCreate = () => {
@@ -122,58 +125,66 @@ function App() {
 
   return (
     <div className="app-shell">
+      {/* Lateral */}
       <aside className="sidebar">
         <div className="brand"><div className="brand-mark">$</div><span>Gasto Diario</span></div>
         <nav>
-          <button className="nav-item active"><Icon name="grid"/><span>Overview</span></button>
-          <button className="nav-item"><Icon name="card"/><span>Transactions</span></button>
-          <button className="nav-item"><Icon name="chart"/><span>Reports</span></button>
+          <button className="nav-item active"><Icon name="icoGrid"/><span>Overview</span></button>
+          <button className="nav-item"><Icon name="icoCard"/><span>Transactions</span></button>
+          <button className="nav-item"><Icon name="icoChart"/><span>Reports</span></button>
         </nav>
         <button className="profile"><div className="avatar">EV</div><div><strong>Ernesto Valle</strong><small>Personal account</small></div></button>
       </aside>
 
       <main>
         <header className="topbar">
-          <div><p className="eyebrow">Personal finance</p><h1>Overview</h1></div>
-          <button className="add-button" onClick={openCreate}><Icon name="plus" size={18}/> Add transaction</button>
+          <div><p className="eyebrow">Finanzas personales</p><h1>General</h1></div>
+          <button className="add-button" onClick={openCreate}><Icon name="icoPlus"/> Agregar</button>
         </header>
 
         {error && <div className="notice"><span>{error}</span><button onClick={loadRecords}>Retry</button></div>}
 
+        {/* Resumen de transacciones */ }
         <section className="summary-grid">
           <article className="summary-card balance-card">
-            <div className="card-label"><span>Available balance</span><span className="trend"><Icon name="up" size={14}/> 8.2%</span></div>
+            <div className="card-label"><span>Balance disponible </span>
+            {/* <span className="trend"><Icon name="icoUp" size={14}/> 8.2%</span> */}
+            </div>
             <h2>{currency(balance)}</h2>
-            <p>Across all accounts</p>
+            <p>Todas las cuentas</p>
           </article>
-          <article className="summary-card"><div className="card-label"><span>Income</span><span className="dot income"/></div><h2>{currency(totals.ingreso)}</h2><p>This period</p></article>
-          <article className="summary-card"><div className="card-label"><span>Expenses</span><span className="dot expense"/></div><h2>{currency(expenses)}</h2><p>Cash, credit & debit</p></article>
-          <article className="summary-card"><div className="card-label"><span>Transactions</span></div><h2>{records.length}</h2><p>Recorded entries</p></article>
+          <article className="summary-card"><div className="card-label"><span>Ingresos</span><span className="dot income"/></div><h2>{currency(totals.ingreso)}</h2><p>Todo el periodo </p></article>
+          <article className="summary-card"><div className="card-label"><span>Gastos</span><span className="dot expense"/></div><h2>{currency(expenses)}</h2><p>efectivo, credito & debito </p></article>
+          <article className="summary-card"><div className="card-label"><span>Transacciones</span></div><h2>{records.length}</h2><p>Operaciones registradas </p></article>
         </section>
 
+        { /* Lista de transacciones */ }
         <section className="transactions">
-          <div className="section-heading"><div><p className="eyebrow">Activity</p><h2>Recent transactions</h2></div></div>
+          <div className="section-heading"><div><p className="eyebrow">Actividad</p><h2>Transacciones Recientes</h2></div></div>
           <div className="toolbar">
-            <label className="search"><Icon name="search" size={18}/><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search transactions"/></label>
-            <label className="filter"><Icon name="filter" size={18}/><select value={type} onChange={(e) => setType(e.target.value)}><option>All</option><option>Income</option><option>Expense</option></select><Icon name="down" size={14}/></label>
+            <label className="search"><Icon name="icoBusqueda" size={18}/><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar transaction"/></label>
+            <label className="filter"><Icon name="icoFilter" size={18}/><select value={type} onChange={(e) => setType(e.target.value)}><option>Todos</option><option>Ingresos</option><option>Gastos</option></select><Icon name="icoDown"/></label>
           </div>
 
           <div className="table-wrap">
-            {loading ? <div className="empty">Loading transactions...</div> : filtered.length === 0 ? <div className="empty">No transactions match your filters.</div> : (
+            {loading ? <div className="empty">Cargando transacciones...</div> : filtered.length === 0 ? <div className="empty">No hay Transacciones coincidentes.</div> : (
               <table>
-                <thead><tr><th>Transaction</th><th>Category</th><th>Date</th><th>Account</th><th className="align-right">Amount</th><th></th></tr></thead>
+                <thead><tr><th>Operacion</th><th>Categorias</th><th>Date</th><th>Account</th><th className="align-right">Amount</th><th></th></tr></thead>
                 <tbody>
                   {filtered.map((record) => {
                     const income = number(record.ingreso) > 0
                     const amount = income ? number(record.ingreso) : number(record.credito) || number(record.debito) || number(record.efectivo)
                     return (
                       <tr key={getId(record)}>
-                        <td><div className="transaction-name"><div className={`merchant ${income ? 'income' : ''}`}>{(record.concepto || '?').slice(0, 1).toUpperCase()}</div><div><strong>{record.concepto || 'Untitled transaction'}</strong><small>{record.detalle || record.amt?.descripcion || 'No details'}</small></div></div></td>
-                        <td><span className="tag">{record.etiquetas?.[0] || (income ? 'Income' : 'Expense')}</span></td>
+                        <td><div className="transaction-name">
+                          <div className={`merchant ${income ? 'income' : ''}`}>{(record.concepto || '?').slice(0, 1).toUpperCase()}</div>
+                          <div><strong>{record.concepto || 'Untitled transaction'}</strong>
+                          <small>{record.detalle || record.amt?.descripcion || 'No details'}</small></div></div></td>
+                        <td><span className="tag">{record.etiquetas?.[0] || (income ? 'Ingreso' : 'Gasto')}</span></td>
                         <td>{shortDate(record.fecha)}</td>
-                        <td>{record.banco || 'Not specified'}</td>
+                        <td>{record.banco || 'N/A'}</td>
                         <td className={`amount align-right ${income ? 'positive' : ''}`}>{income ? '+' : '-'}{currency(amount, record.moneda)}</td>
-                        <td><button className="row-action" onClick={() => openEdit(record)} aria-label={`Edit ${record.concepto}`}><Icon name="arrow" size={17}/></button></td>
+                        <td><button className="row-action" onClick={() => openEdit(record)} aria-label={`Edit ${record.concepto}`}><Icon name="icoArrow" size={17}/></button></td>
                       </tr>
                     )
                   })}
@@ -227,6 +238,14 @@ function App() {
   )
 }
 
+
+/**
+ * Segmento de código que representa un modal para crear o editar transacciones financieras. 
+ * Permite al usuario ingresar detalles de la transacción, como concepto, monto, fecha, banco, etiquetas y notas. 
+ * También maneja la lógica de envío y eliminación de transacciones.
+ * @param {*} param0 
+ * @returns 
+ */
 function TransactionModal({ record, form, setForm, saving, onClose, onSubmit, onDelete }) {
   const update = (field, value) => setForm((current) => ({ ...current, [field]: value }))
   const submit = (event) => {
@@ -246,7 +265,8 @@ function TransactionModal({ record, form, setForm, saving, onClose, onSubmit, on
   return (
     <div className="modal-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
       <div className="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-        <div className="modal-header"><div><p className="eyebrow">{record ? 'Edit entry' : 'New entry'}</p><h2 id="modal-title">{record ? 'Transaction details' : 'Add transaction'}</h2></div><button className="icon-button" onClick={onClose} aria-label="Close"><Icon name="close"/></button></div>
+        <div className="modal-header"><div><p className="eyebrow">{record ? 'Edit entry' : 'New entry'}</p><h2 id="modal-title">{record ? 'Transaction details' : 'Add transaction'}</h2></div>
+        <button className="icon-button" onClick={onClose} aria-label="Close"><Icon name="icoClose"/></button></div>
         <form onSubmit={submit}>
           <div className="form-grid">
             <label className="wide">Concepto<input required value={form.concepto} onChange={(e) => update('concepto', e.target.value)} placeholder="Coffee shop"/></label>
@@ -263,7 +283,9 @@ function TransactionModal({ record, form, setForm, saving, onClose, onSubmit, on
             <label className="wide">Notes<textarea rows="3" value={form.notas} onChange={(e) => update('notas', e.target.value)} placeholder="Optional notes"/></label>
             <label className="checkbox-wide"><input type="checkbox" checked={form.extranjero} onChange={(e) => update('extranjero', e.target.checked)}/> Foreign transaction</label>
           </div>
-          <div className="modal-actions">{record && <button type="button" className="delete-button" onClick={onDelete}><Icon name="trash" size={17}/> Delete</button>}<div><button type="button" className="cancel-button" onClick={onClose}>Cancel</button><button type="submit" className="save-button" disabled={saving}>{saving ? 'Saving...' : 'Save transaction'}</button></div></div>
+          <div className="modal-actions">{record && <button type="button" className="delete-button" onClick={onDelete}><Icon name="icoTrash"/> Borrar</button>}<div>
+            <button type="button" className="cancel-button" onClick={onClose}>Cancelar</button>
+            <button type="submit" className="save-button" disabled={saving}>{saving ? 'Guardando...' : 'Guardar'}</button></div></div>
         </form>
       </div>
     </div>
