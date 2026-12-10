@@ -306,5 +306,9 @@
   {
     "tag": "Payroll",
     "tokens": ["Payroll", "Freelance", "Contractor", "Salary"]
-  } 
+  },
+  {
+    "tag": "Friends",
+    "tokens": ["Ambris", "Joselo", "Esteban", "tios","Amy","Antonietta","Tere","Rebekah"]
+  }
 ]

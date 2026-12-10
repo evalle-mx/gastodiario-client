@@ -24,7 +24,7 @@ const navItems = [
 const emptyForm = {
   concepto: '',  ingreso: 0,  efectivo: 0,  credito: 0,  debito: 0,  moneda: 'CAD',  banco: '',
   fecha: new Date().toISOString().slice(0, 10),
-  etiquetas: '', detalle: '',
+  rawText: '', etiquetas: '', detalle: '',
   extranjero: false,  amt: { descripcion: '', cantidad: 0, divisa: 'MXN' },
 }
 
@@ -60,15 +60,33 @@ const parseDate = (value) => {
 const normalizeText = (value) => String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 const tokenizeText = (value) => normalizeText(value).split(/\s+/).filter(Boolean)
 const getStatementDate = (value) => value ? String(value).slice(0, 10) : ''
-const parseConceptoMetadata = (concepto) => {
-  const amountMatch = String(concepto || '').match(/\[([^\]]+)\]/)
-  const detailMatch = String(concepto || '').match(/\(([^)]+)\)/)
-  const parsedAmount = amountMatch ? Number.parseFloat(String(amountMatch[1]).replace(/[^0-9.-]+/g, '')) : null
+const toMNumber = (value) => {
+  const parsed = Number.parseFloat(String(value).replace(/[^0-9.-]+/g, ''))
+  return Number.isFinite(parsed) ? parsed : 0
+}
+const parseConceptoMetadata = (rawText) => {
+  const firstParenthesis = rawText.indexOf('(')
+  const lastParenthesis = rawText.lastIndexOf(')')
+  const firstBracket = rawText.indexOf('[')
+  const lastBracket = rawText.lastIndexOf(']')
+  const detail = firstParenthesis !== -1 && lastParenthesis > firstParenthesis
+    ? rawText.substring(firstParenthesis + 1, lastParenthesis).trim()
+    : null
+  const foreignAmount = firstBracket !== -1 && lastBracket > firstBracket
+    ? toMNumber(rawText.substring(firstBracket + 1, lastBracket).trim())
+    : 0
+  const extranjero = rawText.startsWith('*') || (rawText.includes('[') && rawText.includes(']'))
+  const concepto = rawText
+    .replace(/^\*\s*/, '')
+    .replace(/\s*\[[^\]]*\]\s*/, '')
+    .replace(/\s*\([^)]*\)\s*$/, '')
+    .trim()
 
   return {
-    isForeign: Boolean(amountMatch),
-    amount: Number.isFinite(parsedAmount) ? parsedAmount : null,
-    detail: detailMatch ? detailMatch[1].trim() : '',
+    concepto,
+    detail,
+    extranjero,
+    foreignAmount,
   }
 }
 const getRecordType = (record) => number(record.ingreso) > 0 ? 'Ingresos' : 'Gastos'
@@ -271,6 +289,7 @@ function App() {
     setForm({
       ...emptyForm,
       ...record,
+      rawText: record.rawText ?? record.concepto ?? '',
       fecha: record.fecha ? String(record.fecha).slice(0, 10) : '',
       etiquetas: Array.isArray(record.etiquetas) ? record.etiquetas.join(', ') : '',
       amt: { descripcion: record.amt?.descripcion || '', cantidad: record.amt?.cantidad || 0, divisa: record.amt?.divisa || 'MXN' },
@@ -557,7 +576,7 @@ function CategoryFilterModal({ categories, selectedCategories, onClose, onApply,
 
 /**
  * Segmento de código que representa un modal para crear o editar transacciones financieras. 
- * Permite al usuario ingresar detalles de la transacción, como concepto, monto, fecha, banco, etiquetas y notas. 
+ * Permite al usuario ingresar detalles de la transacción, como concepto, monto, fecha, banco, etiquetas y rawText.
  * También maneja la lógica de envío y eliminación de transacciones.
  * @param {*} param0 
  * @returns 
@@ -589,31 +608,26 @@ function TransactionModal({ record, form, setForm, saving, onClose, onSubmit, on
   const handleConceptoChange = (value) => {
     const metadata = parseConceptoMetadata(value)
     setForm((current) => {
-      const nextExtranjero = metadata.isForeign || current.extranjero
-      const next = {
+      console.log('Updating form based on Raw Text');
+
+      return {
         ...current,
-        concepto: value,
-        extranjero: nextExtranjero,
-      }
-
-      if (metadata.detail) {
-        next.detalle = metadata.detail
-      }
-
-      if (nextExtranjero) {
-        next.amt = {
+        rawText: value,
+        concepto: metadata.concepto,
+        detalle: metadata.detail ?? '',
+        extranjero: metadata.extranjero,
+        amt: {
           ...current.amt,
-          cantidad: metadata.isForeign ? (metadata.amount ?? current.amt?.cantidad ?? 0) : current.amt?.cantidad ?? 0,
+          cantidad: metadata.foreignAmount,
           descripcion: metadata.detail || current.amt?.descripcion || '',
-        }
+        },
       }
-
-      return next
     })
   }
   const submit = (event) => {
     event.preventDefault()
     const payload = {
+      rawText: form.rawText,
       concepto: form.concepto,
       ingreso: number(form.ingreso),
       efectivo: number(form.efectivo),
@@ -626,7 +640,6 @@ function TransactionModal({ record, form, setForm, saving, onClose, onSubmit, on
       detalle: form.detalle,
       extranjero: form.extranjero,
       etiquetas: form.etiquetas.split(',').map((tag) => tag.trim()).filter(Boolean),
-      notas: form.concepto,
     }
     if (form.extranjero) {
       payload.amt = {
@@ -644,7 +657,7 @@ function TransactionModal({ record, form, setForm, saving, onClose, onSubmit, on
         <button type="button" className="icon-button" onClick={onClose} aria-label="Close"><Icon name="icoClose"/></button></div>
         <form onSubmit={submit}>
           <div className="form-grid">
-            <label className="wide">Concepto<input required value={form.concepto} onChange={(e) => handleConceptoChange(e.target.value)} placeholder="Coffee shop"/></label>
+            <label className="wide">Concepto<input required value={form.rawText} onChange={(e) => handleConceptoChange(e.target.value)} placeholder="Coffee shop"/></label>
             <label>Income<input type="number" step="0.01" min="0" value={form.ingreso} onChange={(e) => update('ingreso', e.target.value)}/></label>
             <label>Cash<input type="number" step="0.01" min="0" value={form.efectivo} onChange={(e) => update('efectivo', e.target.value)}/></label>
             <label>Credit<input type="number" step="0.01" min="0" value={form.credito} onChange={(e) => update('credito', e.target.value)}/></label>
