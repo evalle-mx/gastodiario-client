@@ -204,11 +204,71 @@ main {
 .dot.expense {
   background: #d7a56e;
 }
+.dot.cash {
+  background: #4b7cf0;
+}
+.dot.debit {
+  background: #f19a3e;
+}
+.dot.credit {
+  background: #e25b5b;
+}
 .transactions {
   border: 1px solid #e5ebe1;
   border-radius: 14px;
   background: #fff;
   overflow: hidden;
+}
+.overview-grid,
+.reports-grid {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 22px;
+}
+.overview-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.reports-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.info-card,
+.report-card {
+  border: 1px solid #e5ebe1;
+  border-radius: 14px;
+  padding: 20px;
+  background: #fff;
+}
+.info-card h2,
+.report-card h2 {
+  margin: 0 0 6px;
+  color: #17241c;
+  font-size: 24px;
+}
+.info-card p:last-child,
+.report-card p:last-child,
+.report-list span {
+  color: #77827a;
+}
+.report-card.positive {
+  background: #f4fbf6;
+}
+.report-card.negative {
+  background: #fff6f3;
+}
+.report-list {
+  display: grid;
+  gap: 1px;
+  background: #edf0ea;
+}
+.report-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 22px;
+  background: #fff;
+}
+.report-row strong {
+  color: #1d2a22;
 }
 .section-heading {
   padding: 20px 22px 14px;
@@ -219,8 +279,47 @@ main {
 }
 .toolbar {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   padding: 0 22px 16px;
+}
+.overview-toolbar {
+  align-items: center;
+}
+.checkbox-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.filter-link {
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid #d8e1d7;
+  border-radius: 999px;
+  padding: 0 12px;
+  background: #fff;
+  color: #31523e;
+  font-size: 12px;
+  font-weight: 700;
+}
+.checkbox-filter {
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #e1e6de;
+  border-radius: 999px;
+  padding: 0 12px;
+  background: #fafcf9;
+  color: #516056;
+  font-size: 12px;
+  font-weight: 700;
+}
+.checkbox-filter input {
+  width: 14px;
+  height: 14px;
+  accent-color: #2d6047;
 }
 .search,
 .filter {
@@ -326,6 +425,25 @@ td {
   background: #6fb5a5;
   color: #47745b;
 }
+.merchant.cash {
+  background: #dce8ff;
+  color: #2f57b8;
+}
+.merchant.credit {
+  background: #ffe0e0;
+  color: #b33b3b;
+}
+.merchant.debit {
+  background: #ffe6cf;
+  color: #b36d20;
+}
+.day-group-1 td {
+  background: #fbfcf9;
+}
+.day-group-1 .row-action:hover,
+.day-group-0 .row-action:hover {
+  background: #eef3eb;
+}
 .tag {
   border-radius: 999px;
   padding: 5px 9px;
@@ -334,12 +452,29 @@ td {
   font-size: 11px;
   font-weight: 700;
 }
+.tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
 .amount {
   color: #344139;
   font-weight: 800;
 }
 .amount.positive {
   color: #4d8064;
+}
+.amount-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+.amount-stack small {
+  color: #8b948d;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
 }
 .row-action {
   width: 32px;
@@ -445,6 +580,49 @@ td {
   height: 16px;
   accent-color: #2d6047;
 }
+.tag-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tag-suggestion {
+  border: 1px solid #dde4da;
+  border-radius: 999px;
+  padding: 6px 10px;
+  background: #f5f8f4;
+  color: #516056;
+  font-size: 11px;
+  font-weight: 700;
+}
+.tag-suggestion:hover {
+  border-color: #c7d4c8;
+  background: #edf3ed;
+}
+.category-modal {
+  width: min(720px, 100%);
+}
+.category-modal-body {
+  padding: 20px 24px 0;
+}
+.category-chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.category-chip {
+  border: 1px solid #d9e2d7;
+  border-radius: 999px;
+  padding: 8px 12px;
+  background: #f7faf6;
+  color: #4e5d53;
+  font-size: 12px;
+  font-weight: 700;
+}
+.category-chip.selected {
+  border-color: #2d6047;
+  background: #eaf4ee;
+  color: #224a36;
+}
 .modal-actions {
   display: flex;
   justify-content: space-between;
@@ -481,6 +659,11 @@ td {
   opacity: 0.65;
   cursor: not-allowed;
 }
+.overview-summary-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: 22px;
+  margin-bottom: 0;
+}
 @media (max-width: 1000px) {
   .app-shell {
     grid-template-columns: 78px minmax(0, 1fr);
@@ -511,6 +694,12 @@ td {
   }
   .summary-grid {
     grid-template-columns: repeat(2, 1fr);
+  }
+  .overview-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .reports-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (max-width: 640px) {
@@ -563,6 +752,13 @@ td {
   .summary-grid {
     grid-template-columns: 1fr 1fr;
   }
+  .overview-summary-grid {
+    grid-template-columns: 1fr;
+  }
+  .overview-grid,
+  .reports-grid {
+    grid-template-columns: 1fr;
+  }
   .summary-card {
     min-height: 120px;
     padding: 15px;
@@ -578,6 +774,9 @@ td {
   }
   .filter {
     flex: 0 0 auto;
+  }
+  .checkbox-filters {
+    width: 100%;
   }
   .section-heading {
     padding-inline: 14px;
